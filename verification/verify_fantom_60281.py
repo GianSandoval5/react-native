@@ -3,11 +3,13 @@
 # This source code is licensed under the MIT license in the repository root.
 """Build and execute actual Fantom/Hermes tests on the base and patch."""
 import json
+import os
 from pathlib import Path
 import shutil
 import subprocess
 
 ROOT = Path(__file__).resolve().parents[1]
+os.environ['LD_LIBRARY_PATH'] = str(ROOT / 'private/react-native-fantom/build/tester')
 OUT = ROOT / 'verification-results'
 BASE = 'dce80ca65a1848e4131f1292c31c87f36bed1e10'
 SOURCE = ROOT / 'private/react-native-fantom/tester/src/render/RenderOutput.cpp'
