@@ -1,0 +1,59 @@
+name: Verify Fantom nested Text children
+on:
+  push:
+    branches: [ci/verify-fantom-nested-text-60281]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  fantom:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 75
+    container:
+      image: reactnativecommunity/react-native-android:v22.0
+      env:
+        LC_ALL: C.UTF8
+        TERM: dumb
+        GRADLE_OPTS: -Dorg.gradle.daemon=false
+    env:
+      CC: clang
+      CXX: clang++
+      LD_LIBRARY_PATH: ${{ github.workspace }}/private/react-native-fantom/build/tester
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 22.14.0
+      - name: Install project dependencies and native toolchain
+        run: |
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          apt-get update
+          apt-get install -y git cmake openssl libssl-dev clang python3
+          if ! command -v yarn >/dev/null || [ "$(yarn --version)" != "1.22.22" ]; then npm install --global yarn@1.22.22; fi
+          node --version
+          yarn --version
+          java -version
+          clang++ --version
+          yarn install --non-interactive --frozen-lockfile
+          yarn --cwd packages/react-native-codegen build
+      - name: Check JavaScript and C++ formatting and lint
+        run: |
+          yarn prettier --check private/react-native-fantom/src/__tests__/Fantom-itest.js
+          yarn format-check-cpp private/react-native-fantom/tester/src/render/RenderOutput.cpp
+          yarn eslint --max-warnings 0 private/react-native-fantom/src/__tests__/Fantom-itest.js
+      - name: Check Flow types
+        run: yarn flow-check --max-workers 2
+      - name: Verify native baseline and patched integration tests
+        run: python3 verification/verify_fantom_60281.py
+      - name: Preserve logs and JSON results
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: fantom-nested-text-evidence
+          path: |
+            verification-results
+            private/react-native-fantom/build/reports
+          retention-days: 14
+          if-no-files-found: warn
