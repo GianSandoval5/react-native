@@ -37,7 +37,9 @@ describe('inline snapshot source updates', () => {
           {line: 2, snapshot: '"a"'},
           {line: 2, snapshot: '"b"'},
         ]),
-      ).toThrow('Multiple inline snapshots for the same call have different values');
+      ).toThrow(
+        'Multiple inline snapshots for the same call have different values',
+      );
       expect(fs.readFileSync(filePath, 'utf8')).toBe(source);
     },
   );
