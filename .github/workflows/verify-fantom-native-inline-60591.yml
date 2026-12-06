@@ -1,0 +1,47 @@
+name: Verify native Fantom inline snapshot regression
+on:
+  push:
+    branches: [ci/verify-fantom-native-inline-60591]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  native:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    container:
+      image: reactnativecommunity/react-native-android@sha256:e817ea1959719c97c05adbc55348ebe21d286cec2caed1f18ad3c4b88c08cbf7
+    env:
+      TERM: dumb
+      LD_LIBRARY_PATH: ${{ github.workspace }}/private/react-native-fantom/build/tester
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '24.22.3'
+      - name: Install project package manager
+        run: npm install --global yarn@1.22.22
+      - name: Use official native artifact from exact baseline
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          artifact-ids: '15929642904'
+          repository: react/react-native
+          run-id: '47513132193'
+          github-token: ${{ github.token }}
+          path: private/react-native-fantom/build/tester
+          merge-multiple: true
+      - name: Prepare exact native artifact
+        run: |
+          git fetch --depth 1 https://github.com/react/react-native.git 27acce22615ee0682eb018826a000240da90c2d9
+          chmod +x private/react-native-fantom/build/tester/fantom_tester
+      - name: Verify full Metro, Hermes and Node source-writing flow
+        run: python3 verification/verify_fantom_native_60591.py
+      - name: Preserve evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: native-fantom-inline-evidence
+          path: verification-results
+          retention-days: 90
