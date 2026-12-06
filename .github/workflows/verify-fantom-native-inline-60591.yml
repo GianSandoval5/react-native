@@ -13,7 +13,6 @@ jobs:
       image: reactnativecommunity/react-native-android@sha256:e817ea1959719c97c05adbc55348ebe21d286cec2caed1f18ad3c4b88c08cbf7
     env:
       TERM: dumb
-      LD_LIBRARY_PATH: ${{ github.workspace }}/private/react-native-fantom/build/tester
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
@@ -34,6 +33,7 @@ jobs:
           merge-multiple: true
       - name: Prepare exact native artifact
         run: |
+          chown -R "$(id -u):$(id -g)" "$PWD"
           git fetch --depth 1 https://github.com/react/react-native.git 27acce22615ee0682eb018826a000240da90c2d9
           chmod +x private/react-native-fantom/build/tester/fantom_tester
       - name: Verify full Metro, Hermes and Node source-writing flow

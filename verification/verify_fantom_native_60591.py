@@ -2,6 +2,7 @@
 import json,os,subprocess
 from pathlib import Path
 ROOT=Path.cwd()
+os.environ['LD_LIBRARY_PATH']=str(ROOT/'private/react-native-fantom/build/tester')
 OUT=ROOT/'verification-results'
 OUT.mkdir(exist_ok=True)
 BASE='27acce22615ee0682eb018826a000240da90c2d9'
