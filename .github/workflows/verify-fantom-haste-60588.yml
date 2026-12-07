@@ -1,0 +1,30 @@
+name: Verify Fantom module discovery
+on:
+  push:
+    branches: [ci/verify-fantom-haste-60588]
+permissions:
+  contents: read
+jobs:
+  node:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '24.22.3'
+      - name: Install project package manager
+        run: npm install --global yarn@1.22.22
+      - name: Fetch exact baseline
+        run: git fetch --depth 1 https://github.com/react/react-native.git 53d3cdaee946e791b32ba637ecfeb947f9e1a56b
+      - name: Verify baseline, module discovery, formatting, lint and Flow
+        run: python3 verification/verify_fantom_haste_60588.py
+      - name: Preserve evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: fantom-haste-evidence
+          path: verification-results
+          retention-days: 90
