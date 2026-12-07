@@ -28,8 +28,8 @@ assert run('node', ['node', '--version']).returncode == 0
 assert run('install', ['yarn', 'install', '--non-interactive', '--frozen-lockfile'], 1200).returncode == 0
 assert run('restore-install-placeholders', ['git', 'restore', '--source=HEAD', '--', 'yarn.lock', 'packages/react-native/package.json']).returncode == 0
 assert run('format-write', ['yarn', 'prettier', '--write', str(SOURCE.relative_to(ROOT)), TEST]).returncode == 0
-(OUT / 'formatted-jest.config.js').write_bytes(SOURCE.read_bytes())
-(OUT / 'formatted-jestConfig-test.js').write_bytes((ROOT / TEST).read_bytes())
+(OUT / 'formatted-jest.config.js.txt').write_bytes(SOURCE.read_bytes())
+(OUT / 'formatted-jestConfig-test.js.txt').write_bytes((ROOT / TEST).read_bytes())
 patched = SOURCE.read_bytes()
 try:
     SOURCE.write_bytes(subprocess.check_output(['git', 'show', BASE + ':private/react-native-fantom/config/jest.config.js']))
