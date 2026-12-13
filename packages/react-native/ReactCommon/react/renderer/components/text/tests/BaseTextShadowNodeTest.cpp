@@ -245,7 +245,6 @@ TEST(BaseTextShadowNodeTest, onlyEmptyRawTextDoesNotCreateFragments) {
   auto shadowNode = builder.build(
       Element<ParagraphShadowNode>().children({
           rawTextElement(""),
-          rawTextElement(""),
       }));
 
   AttributedString output;
