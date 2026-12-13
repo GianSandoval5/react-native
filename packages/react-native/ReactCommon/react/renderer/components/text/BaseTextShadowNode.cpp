@@ -37,6 +37,9 @@ void BaseTextShadowNode::buildAttributedString(
         dynamic_cast<const RawTextShadowNode*>(childNode.get());
     if (rawTextShadowNode != nullptr) {
       const auto& rawText = rawTextShadowNode->getConcreteProps().text;
+      if (rawText.empty()) {
+        continue;
+      }
       if (lastFragmentWasRawText) {
         outAttributedString.getFragments().back().string += rawText;
       } else {

@@ -145,6 +145,121 @@ TEST(BaseTextShadowNodeTest, rawTextIsMerged) {
   EXPECT_EQ(output.getFragments().size(), 1);
 }
 
+TEST(BaseTextShadowNodeTest, leadingEmptyRawTextPreservesParagraphAttributes) {
+  auto builder = simpleComponentBuilder();
+  auto shadowNode = builder.build(
+      Element<ParagraphShadowNode>().children({
+          rawTextElement(""),
+          rawTextElement(""),
+          rawTextElement("message"),
+          rawTextElement(""),
+      }));
+
+  auto attributes = TextAttributes::defaultTextAttributes();
+  attributes.fontSize = 16;
+  AttributedString output;
+  BaseTextShadowNode::Attachments attachments;
+  BaseTextShadowNode::buildAttributedString(
+      attributes, *shadowNode, output, attachments);
+
+  ASSERT_EQ(output.getFragments().size(), 1);
+  const auto& fragment = output.getFragments()[0];
+  EXPECT_EQ(fragment.string, "message");
+  EXPECT_EQ(fragment.textAttributes.fontSize, 16);
+  EXPECT_EQ(fragment.parentShadowView.tag, shadowNode->getTag());
+  EXPECT_TRUE(attachments.empty());
+}
+
+TEST(BaseTextShadowNodeTest, emptyRawTextDoesNotMergeAcrossTextAttributes) {
+  auto builder = simpleComponentBuilder();
+  auto shadowNode = builder.build(
+      Element<ParagraphShadowNode>().children({
+          Element<TextShadowNode>()
+              .props([]() {
+                auto props = std::make_shared<TextProps>();
+                props->textAttributes.fontSize = 28;
+                return props;
+              })
+              .children({rawTextElement("prefix")}),
+          rawTextElement(""),
+          rawTextElement("tail"),
+          Element<TextShadowNode>()
+              .props([]() {
+                auto props = std::make_shared<TextProps>();
+                props->textAttributes.fontSize = 12;
+                return props;
+              })
+              .children({rawTextElement("suffix")}),
+      }));
+
+  auto attributes = TextAttributes::defaultTextAttributes();
+  attributes.fontSize = 16;
+  AttributedString output;
+  BaseTextShadowNode::Attachments attachments;
+  BaseTextShadowNode::buildAttributedString(
+      attributes, *shadowNode, output, attachments);
+
+  ASSERT_EQ(output.getFragments().size(), 3);
+  const auto& fragments = output.getFragments();
+  EXPECT_EQ(fragments[0].string, "prefix");
+  EXPECT_EQ(fragments[0].textAttributes.fontSize, 28);
+  EXPECT_EQ(
+      fragments[0].parentShadowView.tag,
+      shadowNode->getChildren()[0]->getTag());
+  EXPECT_EQ(fragments[1].string, "tail");
+  EXPECT_EQ(fragments[1].textAttributes.fontSize, 16);
+  EXPECT_EQ(fragments[1].parentShadowView.tag, shadowNode->getTag());
+  EXPECT_EQ(fragments[2].string, "suffix");
+  EXPECT_EQ(fragments[2].textAttributes.fontSize, 12);
+  EXPECT_TRUE(attachments.empty());
+}
+
+TEST(BaseTextShadowNodeTest, emptyRawTextDoesNotAppendToAttachment) {
+  auto builder = simpleComponentBuilder();
+  auto shadowNode = builder.build(
+      Element<ParagraphShadowNode>().children({
+          Element<ViewShadowNode>(),
+          rawTextElement(""),
+          rawTextElement("caption"),
+      }));
+
+  auto attributes = TextAttributes::defaultTextAttributes();
+  AttributedString output;
+  BaseTextShadowNode::Attachments attachments;
+  BaseTextShadowNode::buildAttributedString(
+      attributes, *shadowNode, output, attachments);
+
+  ASSERT_EQ(output.getFragments().size(), 2);
+  ASSERT_EQ(attachments.size(), 1);
+  EXPECT_EQ(
+      output.getFragments()[0].string,
+      AttributedString::Fragment::AttachmentCharacter());
+  EXPECT_EQ(attachments[0].fragmentIndex, 0);
+  EXPECT_EQ(output.getFragments()[1].string, "caption");
+  EXPECT_EQ(
+      output.getFragments()[1].parentShadowView.tag, shadowNode->getTag());
+}
+
+TEST(BaseTextShadowNodeTest, onlyEmptyRawTextDoesNotCreateFragments) {
+  auto builder = simpleComponentBuilder();
+  auto shadowNode = builder.build(
+      Element<ParagraphShadowNode>().children({
+          rawTextElement(""),
+      }));
+
+  AttributedString output;
+  BaseTextShadowNode::Attachments attachments;
+  BaseTextShadowNode::buildAttributedString(
+      TextAttributes::defaultTextAttributes(),
+      *shadowNode,
+      output,
+      attachments);
+
+  EXPECT_TRUE(output.getFragments().empty());
+  EXPECT_TRUE(output.getString().empty());
+  EXPECT_TRUE(attachments.empty());
+}
+
 TEST(BaseTextShadowNodeTest, childInheritsParentFontVariationSettings) {
   auto parentProps = std::make_shared<TextProps>();
   parentProps->textAttributes.fontVariationSettings = "'wght' 650";
