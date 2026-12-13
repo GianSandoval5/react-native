@@ -54,6 +54,11 @@ cmake = sdk / 'cmake/3.30.5/bin/cmake'
 if not cmake.exists():
     require('install-required-cmake', [str(sdk / 'cmdline-tools/latest/bin/sdkmanager'), 'cmake;3.30.5'], 600)
 require('cmake', [str(cmake), '--version'])
+ndk = sdk / 'ndk/28.2.13676358'
+if not ndk.exists():
+    require('install-required-ndk', [str(sdk / 'cmdline-tools/latest/bin/sdkmanager'), 'ndk;28.2.13676358'], 900)
+results['ndk_source_properties'] = (ndk / 'source.properties').read_text()
+save()
 require('install-locked-dependencies', ['yarn', 'install', '--non-interactive', '--frozen-lockfile'], 1200)
 require('build-codegen', ['yarn', '--cwd', 'packages/react-native-codegen', 'build'], 600)
 paths = [str(SOURCE.relative_to(ROOT)), str(TEST.relative_to(ROOT))]
@@ -64,7 +69,7 @@ patched = SOURCE.read_bytes()
 try:
     SOURCE.write_bytes(subprocess.check_output(['git', 'show', BASE + ':' + paths[0]]))
     require('configure-baseline', ['./gradlew', '--no-daemon', '--max-workers=2',
-            ':private:react-native-fantom:configureFantomTester'], 1800)
+            '-PndkPath=' + str(ndk), ':private:react-native-fantom:configureFantomTester'], 1800)
     require('build-baseline', [str(cmake), '--build', str(BUILD), '--target', *TARGETS, '--parallel', '2'], 2400)
     binaries = list(BUILD.rglob(TARGETS[0]))
     binaries = [p for p in binaries if p.is_file() and os.access(p, os.X_OK)]
