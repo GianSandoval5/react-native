@@ -7,6 +7,8 @@ permissions:
 jobs:
   native-text-tests:
     runs-on: ubuntu-24.04
+    container:
+      image: reactnativecommunity/react-native-android:latest
     timeout-minutes: 75
     env:
       CC: clang-18
@@ -14,10 +16,17 @@ jobs:
       CMAKE_VERSION: '3.30.5'
       JAVA_TOOL_OPTIONS: '-XX:ActiveProcessorCount=2'
       GRADLE_OPTS: '-Dorg.gradle.daemon=false'
+      LC_ALL: C.UTF8
+      TERM: dumb
+    defaults:
+      run:
+        shell: bash
     steps:
       - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
         with:
           persist-credentials: false
+      - name: Trust only this checkout
+        run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
       - name: Setup Java 17
         uses: actions/setup-java@be666c2fcd27ec809703dec50e508c2fdc7f6654
         with:
@@ -25,10 +34,15 @@ jobs:
           java-version: '17'
       - name: Setup project Node version
         uses: ./.github/actions/setup-node
-      - name: Install native compiler dependencies
+      - name: Install compiler used by upstream CI
         run: |
           sudo apt-get update
-          sudo apt-get install -y clang-18 libssl-dev
+          sudo apt-get install -y ca-certificates curl gnupg libssl-dev
+          codename=$(. /etc/os-release && echo "$VERSION_CODENAME")
+          curl -fsSL https://apt.llvm.org/llvm-snapshot.gpg.key | gpg --dearmor | sudo tee /usr/share/keyrings/llvm18.gpg > /dev/null
+          echo "deb [signed-by=/usr/share/keyrings/llvm18.gpg] https://apt.llvm.org/$codename/ llvm-toolchain-$codename-18 main" | sudo tee /etc/apt/sources.list.d/llvm18.list
+          sudo apt-get update
+          sudo apt-get install -y clang-18
       - name: Fetch exact upstream baseline
         run: git fetch --depth 1 https://github.com/react/react-native.git 843ba9889bb451d3ae2df57f7d8364df698598d6
       - name: Reproduce and verify upstream native tests

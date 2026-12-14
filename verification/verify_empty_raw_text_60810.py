@@ -49,6 +49,8 @@ def require(name, args, timeout=1800):
 for name, args in [('node', ['node', '--version']), ('yarn', ['yarn', '--version']),
                    ('java', ['java', '-version']), ('compiler', ['clang++-18', '--version'])]:
     require(name, args)
+require('os-release', ['cat', '/etc/os-release'])
+require('cxx-include-search', ['clang++-18', '-E', '-x', 'c++', '-v', '/dev/null'])
 sdk = Path(os.environ.get('ANDROID_SDK_ROOT') or os.environ['ANDROID_HOME'])
 cmake = sdk / 'cmake/3.30.5/bin/cmake'
 if not cmake.exists():
